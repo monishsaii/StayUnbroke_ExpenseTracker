@@ -16,19 +16,12 @@ import javax.inject.Inject
 
 data class HistoryUiState(
     val allExpenses: List<Expense> = emptyList(),
+    val filteredExpenses: List<Expense> = emptyList(),
+    val categories: List<String> = emptyList(),
     val searchQuery: String = "",
     val selectedCategory: String? = null, // null = all categories
     val isLoading: Boolean = true
-) {
-    val filteredExpenses: List<Expense>
-        get() = allExpenses
-            .filter { selectedCategory == null || it.category == selectedCategory }
-            .filter {
-                searchQuery.isBlank() ||
-                    it.note.contains(searchQuery, ignoreCase = true) ||
-                    it.category.contains(searchQuery, ignoreCase = true)
-            }
-}
+)
 
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
@@ -42,11 +35,31 @@ class HistoryViewModel @Inject constructor(
     init {
         authRepository.currentUserId?.let { uid ->
             expenseRepository.observeExpenses(uid)
-                .onEach { expenses -> _uiState.update { it.copy(allExpenses = expenses, isLoading = false) } }
+                .onEach { expenses ->
+                    _uiState.update { state ->
+                        val categories = expenses.map { it.category }.distinct()
+                        state.copy(
+                            allExpenses = expenses,
+                            categories = categories,
+                            isLoading = false
+                        ).recalculateFiltered()
+                    }
+                }
                 .launchIn(viewModelScope)
         }
     }
 
-    fun onSearchQueryChange(query: String) = _uiState.update { it.copy(searchQuery = query) }
-    fun onCategoryFilterChange(category: String?) = _uiState.update { it.copy(selectedCategory = category) }
+    fun onSearchQueryChange(query: String) = _uiState.update { it.copy(searchQuery = query).recalculateFiltered() }
+    fun onCategoryFilterChange(category: String?) = _uiState.update { it.copy(selectedCategory = category).recalculateFiltered() }
+
+    private fun HistoryUiState.recalculateFiltered(): HistoryUiState {
+        val filtered = allExpenses
+            .filter { selectedCategory == null || it.category == selectedCategory }
+            .filter {
+                searchQuery.isBlank() ||
+                    it.note.contains(searchQuery, ignoreCase = true) ||
+                    it.category.contains(searchQuery, ignoreCase = true)
+            }
+        return this.copy(filteredExpenses = filtered)
+    }
 }

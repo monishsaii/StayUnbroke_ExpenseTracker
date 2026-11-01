@@ -1,6 +1,9 @@
 package com.example.expensetracker.data.model
 
-/** Document ID / month string. Lives at users/{uid}/budgets/{month}. */
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.QuerySnapshot
+
+/** Document ID is the "yyyy-MM" month string. Lives at users/{uid}/budgets/{month}. */
 data class Budget(
     val month: String = "",
     val limit: Double = 0.0,
@@ -16,6 +19,15 @@ data class Budget(
             percentUsed >= 80.0 -> BudgetAlertLevel.APPROACHING
             else -> BudgetAlertLevel.OK
         }
+}
+
+fun DocumentSnapshot.toBudget(): Budget? {
+    val budget = toObject(Budget::class.java) ?: return null
+    return if (budget.month.isBlank()) budget.copy(month = id) else budget
+}
+
+fun QuerySnapshot.toBudgets(): List<Budget> {
+    return documents.mapNotNull { it.toBudget() }
 }
 
 enum class BudgetAlertLevel { OK, APPROACHING, EXCEEDED }

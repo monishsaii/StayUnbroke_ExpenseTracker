@@ -71,7 +71,7 @@ class ExpenseRepository @Inject constructor(
             txn.set(expenseDoc, expense.toFirestoreMap())
             txn.set(
                 budgetDoc,
-                mapOf("spent" to currentSpent + expense.amount, "limit" to currentLimit, "month" to monthKey),
+                mapOf("spent" to currentSpent + expense.amount, "limit" to currentLimit),
                 SetOptions.merge()
             )
         }.await()
@@ -102,7 +102,7 @@ class ExpenseRepository @Inject constructor(
 
                 txn.set(expenseDoc, newExpense.toFirestoreMap(), SetOptions.merge())
                 txn.set(oldBudgetDoc, mapOf("spent" to (oldSpent - oldExpense.amount).coerceAtLeast(0.0)), SetOptions.merge())
-                txn.set(newBudgetDoc, mapOf("spent" to newSpent + newExpense.amount, "month" to newMonthKey), SetOptions.merge())
+                txn.set(newBudgetDoc, mapOf("spent" to newSpent + newExpense.amount), SetOptions.merge())
             }
         }.await()
     }
@@ -118,6 +118,23 @@ class ExpenseRepository @Inject constructor(
             txn.delete(expenseDoc)
             txn.set(budgetDoc, mapOf("spent" to (currentSpent - expense.amount).coerceAtLeast(0.0)), SetOptions.merge())
         }.await()
+    }
+
+    /** One-shot fetch of a specific month's expenses — used by the Monthly Report (current vs. previous month). */
+    suspend fun getExpensesForMonthOnce(uid: String, monthKey: String): List<Expense> {
+        val (start, end) = monthBounds(monthKey)
+        val snapshot = expensesRef(uid)
+            .whereGreaterThanOrEqualTo("date", start)
+            .whereLessThan("date", end)
+            .get()
+            .await()
+        return snapshot.toObjects(Expense::class.java)
+    }
+
+    /** One-shot fetch of everything, used by CSV/PDF export — no live listener needed. */
+    suspend fun getAllExpensesOnce(uid: String): List<Expense> {
+        val snapshot = expensesRef(uid).orderBy("date", Query.Direction.DESCENDING).get().await()
+        return snapshot.toObjects(Expense::class.java)
     }
 
     /** One-shot fetch used when AddEditExpenseScreen opens with an existing expenseId. */

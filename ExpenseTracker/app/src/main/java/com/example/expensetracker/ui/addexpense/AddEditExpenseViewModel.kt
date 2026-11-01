@@ -2,6 +2,7 @@ package com.example.expensetracker.ui.addexpense
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.expensetracker.data.local.ReceiptScanCache
 import com.example.expensetracker.data.model.Category
 import com.example.expensetracker.data.model.Expense
 import com.example.expensetracker.data.repository.AuthRepository
@@ -27,14 +28,16 @@ data class AddEditExpenseUiState(
     val isEditing: Boolean = false,
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
-    val isSaved: Boolean = false
+    val isSaved: Boolean = false,
+    val isPrefilledFromScan: Boolean = false
 )
 
 @HiltViewModel
 class AddEditExpenseViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val expenseRepository: ExpenseRepository,
-    private val categoryRepository: CategoryRepository
+    private val categoryRepository: CategoryRepository,
+    private val receiptScanCache: ReceiptScanCache
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddEditExpenseUiState())
@@ -55,6 +58,25 @@ class AddEditExpenseViewModel @Inject constructor(
                     }
                 }
                 .launchIn(viewModelScope)
+        }
+    }
+
+    /**
+     * Called by the screen only when it opened with no expenseId (i.e. a brand-new
+     * expense) — kept as an explicit call rather than an init-time check, since
+     * whether we're editing isn't known until after this ViewModel is constructed
+     * (loadForEdit() is called from a LaunchedEffect after the fact).
+     */
+    fun consumePendingScanIfAny() {
+        receiptScanCache.consumePending()?.let { parsed ->
+            _uiState.update {
+                it.copy(
+                    amountText = parsed.amount?.let { amt -> if (amt == amt.toLong().toDouble()) amt.toLong().toString() else amt.toString() }.orEmpty(),
+                    selectedCategory = parsed.guessedCategory ?: it.selectedCategory,
+                    note = parsed.guessedNote.orEmpty(),
+                    isPrefilledFromScan = true
+                )
+            }
         }
     }
 

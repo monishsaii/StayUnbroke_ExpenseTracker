@@ -31,7 +31,6 @@ fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val categories = uiState.allExpenses.map { it.category }.distinct()
 
     Scaffold(topBar = { TopAppBar(title = { Text("History") }) }) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
@@ -54,7 +53,7 @@ fun HistoryScreen(
                         label = { Text("All") }
                     )
                 }
-                items(categories) { category ->
+                items(uiState.categories) { category ->
                     FilterChip(
                         selected = uiState.selectedCategory == category,
                         onClick = { viewModel.onCategoryFilterChange(category) },

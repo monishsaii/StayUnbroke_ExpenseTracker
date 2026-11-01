@@ -59,7 +59,7 @@ fun BudgetScreen(viewModel: BudgetViewModel = hiltViewModel()) {
                         OutlinedTextField(
                             value = uiState.limitInput,
                             onValueChange = viewModel::onLimitInputChange,
-                            label = { Text("Budget amount (₹)") },
+                            label = { Text("Budget amount (${com.example.expensetracker.ui.theme.currencySymbol()})") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -81,11 +81,11 @@ fun BudgetScreen(viewModel: BudgetViewModel = hiltViewModel()) {
 
             if (uiState.history.isNotEmpty()) {
                 item { Text(text = "History", style = MaterialTheme.typography.titleLarge) }
-                items(uiState.history) { budget ->
+                items(uiState.history, key = { it.month }) { budget ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(text = budget.month, style = MaterialTheme.typography.bodyLarge)
-                            Text(text = "₹%.0f of ₹%.0f".format(budget.spent, budget.limit), style = MaterialTheme.typography.labelMedium)
+                            Text(text = "${com.example.expensetracker.ui.theme.formatMoney(budget.spent)} of ${com.example.expensetracker.ui.theme.formatMoney(budget.limit)}", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

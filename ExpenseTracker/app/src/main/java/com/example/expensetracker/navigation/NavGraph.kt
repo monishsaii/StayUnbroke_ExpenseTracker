@@ -1,5 +1,8 @@
 package com.example.expensetracker.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Home
@@ -11,7 +14,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -47,7 +49,13 @@ private val bottomTabs = listOf(
  * once the user is past Login/Register (those two routes render full-screen).
  */
 @Composable
-fun ExpenseTrackerRoot(postSplashDestination: String) {
+fun ExpenseTrackerRoot(
+    postSplashDestination: String,
+    darkModeEnabled: Boolean,
+    onToggleDarkMode: (Boolean) -> Unit,
+    currencyCode: String,
+    onChangeCurrency: (String) -> Unit
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -76,8 +84,15 @@ fun ExpenseTrackerRoot(postSplashDestination: String) {
             }
         }
     ) { innerPadding ->
-        androidx.compose.foundation.layout.Box(modifier = androidx.compose.ui.Modifier.padding(innerPadding)) {
-            ExpenseTrackerNavGraph(navController = navController, postSplashDestination = postSplashDestination)
+        Box(modifier = Modifier.padding(innerPadding)) {
+            ExpenseTrackerNavGraph(
+                navController = navController,
+                postSplashDestination = postSplashDestination,
+                darkModeEnabled = darkModeEnabled,
+                onToggleDarkMode = onToggleDarkMode,
+                currencyCode = currencyCode,
+                onChangeCurrency = onChangeCurrency
+            )
         }
     }
 }
@@ -85,7 +100,11 @@ fun ExpenseTrackerRoot(postSplashDestination: String) {
 @Composable
 private fun ExpenseTrackerNavGraph(
     navController: NavHostController,
-    postSplashDestination: String
+    postSplashDestination: String,
+    darkModeEnabled: Boolean,
+    onToggleDarkMode: (Boolean) -> Unit,
+    currencyCode: String,
+    onChangeCurrency: (String) -> Unit
 ) {
     NavHost(navController = navController, startDestination = Screen.Splash.route) {
 
@@ -125,7 +144,20 @@ private fun ExpenseTrackerNavGraph(
             DashboardScreen(
                 onAddExpense = { navController.navigate(Screen.AddExpense.createRoute()) },
                 onViewHistory = { navController.navigate(Screen.History.route) },
-                onViewBudget = { navController.navigate(Screen.Budget.route) }
+                onViewBudget = { navController.navigate(Screen.Budget.route) },
+                onViewMonthlyReport = { navController.navigate(Screen.MonthlyReport.route) },
+                onScanReceipt = { navController.navigate(Screen.ReceiptScan.route) }
+            )
+        }
+
+        composable(Screen.ReceiptScan.route) {
+            com.example.expensetracker.ui.receiptscan.ReceiptScanScreen(
+                onBack = { navController.popBackStack() },
+                onScanComplete = {
+                    navController.navigate(Screen.AddExpense.createRoute()) {
+                        popUpTo(Screen.ReceiptScan.route) { inclusive = true }
+                    }
+                }
             )
         }
 
@@ -161,7 +193,17 @@ private fun ExpenseTrackerNavGraph(
                     }
                 },
                 onOpenProfile = { navController.navigate(Screen.Profile.route) },
-                onOpenRecurring = { navController.navigate(Screen.Recurring.route) }
+                onOpenRecurring = { navController.navigate(Screen.Recurring.route) },
+                darkModeEnabled = darkModeEnabled,
+                onToggleDarkMode = onToggleDarkMode,
+                currencyCode = currencyCode,
+                onChangeCurrency = onChangeCurrency
+            )
+        }
+
+        composable(Screen.MonthlyReport.route) {
+            com.example.expensetracker.ui.report.MonthlyReportScreen(
+                onBack = { navController.popBackStack() }
             )
         }
 

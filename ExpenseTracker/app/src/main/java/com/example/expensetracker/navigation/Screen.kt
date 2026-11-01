@@ -15,4 +15,6 @@ sealed class Screen(val route: String) {
     object Settings : Screen("settings")
     object Profile : Screen("profile")
     object Recurring : Screen("recurring")
+    object MonthlyReport : Screen("monthly_report")
+    object ReceiptScan : Screen("receipt_scan")
 }

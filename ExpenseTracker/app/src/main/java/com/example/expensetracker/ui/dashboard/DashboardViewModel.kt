@@ -22,7 +22,7 @@ import javax.inject.Inject
 data class DashboardUiState(
     val budget: Budget? = null,
     val monthExpenses: List<Expense> = emptyList(),
-    val categoryTotals: Map<String, Double> = emptyMap(),
+    val topCategories: List<Pair<String, Double>> = emptyList(),
     val isLoading: Boolean = true
 )
 
@@ -48,8 +48,11 @@ class DashboardViewModel @Inject constructor(
                 DashboardUiState(
                     budget = budget,
                     monthExpenses = expenses,
-                    categoryTotals = expenses.groupBy { it.category }
-                        .mapValues { (_, list) -> list.sumOf { it.amount } },
+                    topCategories = expenses.groupBy { it.category }
+                        .mapValues { (_, list) -> list.sumOf { it.amount } }
+                        .toList()
+                        .sortedByDescending { it.second }
+                        .take(4),
                     isLoading = false
                 )
             }.onEach { _uiState.value = it }.launchIn(viewModelScope)

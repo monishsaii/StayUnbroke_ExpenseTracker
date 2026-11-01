@@ -12,8 +12,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
@@ -23,9 +26,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.ui.components.CategoryChip
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,7 +54,11 @@ fun AddEditExpenseScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(expenseId) {
-        if (expenseId != null) viewModel.loadForEdit(expenseId)
+        if (expenseId != null) {
+            viewModel.loadForEdit(expenseId)
+        } else {
+            viewModel.consumePendingScanIfAny()
+        }
     }
 
     LaunchedEffect(uiState.isSaved) {
@@ -79,10 +91,23 @@ fun AddEditExpenseScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (uiState.isPrefilledFromScan) {
+                androidx.compose.material3.Card(
+                    colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                ) {
+                    Text(
+                        text = "Filled in from your scanned receipt \u2014 double-check before saving.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = uiState.amountText,
                 onValueChange = viewModel::onAmountChange,
-                label = { Text("Amount (₹)") },
+                label = { Text("Amount (${com.example.expensetracker.ui.theme.currencySymbol()})") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -109,12 +134,39 @@ fun AddEditExpenseScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Text(
-                text = "Date: " + SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(uiState.date),
-                style = MaterialTheme.typography.bodyLarge
+            var showDatePicker by remember { mutableStateOf(false) }
+            val datePickerState = rememberDatePickerState(initialSelectedDateMillis = uiState.date.time)
+
+            val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
+            OutlinedTextField(
+                value = dateFormatter.format(uiState.date),
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Date") },
+                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = {
+                    IconButton(onClick = { showDatePicker = true }) {
+                        Icon(Icons.Default.DateRange, contentDescription = "Pick date")
+                    }
+                }
             )
-            // NOTE: wire an actual DatePickerDialog / DatePicker composable to viewModel.onDateChange here;
-            // left as "today" by default to keep this screen's scope focused on the core add/edit flow.
+
+            if (showDatePicker) {
+                DatePickerDialog(
+                    onDismissRequest = { showDatePicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            datePickerState.selectedDateMillis?.let { millis -> viewModel.onDateChange(Date(millis)) }
+                            showDatePicker = false
+                        }) { Text("OK") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                    }
+                ) {
+                    DatePicker(state = datePickerState)
+                }
+            }
 
             uiState.errorMessage?.let { message ->
                 Text(text = message, color = MaterialTheme.colorScheme.error)

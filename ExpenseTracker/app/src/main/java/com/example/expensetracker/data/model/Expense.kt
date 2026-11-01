@@ -1,6 +1,7 @@
 package com.example.expensetracker.data.model
 
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.PropertyName
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
@@ -12,6 +13,7 @@ data class Expense(
     val category: String = "",
     val note: String = "",
     val date: Date = Date(),
+    @get:PropertyName("isRecurring")
     val isRecurring: Boolean = false,
     val recurringRule: RecurringRule? = null,
     @ServerTimestamp

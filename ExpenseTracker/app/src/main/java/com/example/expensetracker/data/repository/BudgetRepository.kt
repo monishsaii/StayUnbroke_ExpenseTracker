@@ -1,9 +1,10 @@
 package com.example.expensetracker.data.repository
 
 import com.example.expensetracker.data.model.Budget
+import com.example.expensetracker.data.model.toBudget
+import com.example.expensetracker.data.model.toBudgets
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -29,7 +30,7 @@ class BudgetRepository @Inject constructor(
                 close(error)
                 return@addSnapshotListener
             }
-            trySend(snapshot?.toObject(Budget::class.java))
+            trySend(snapshot?.toBudget())
         }
         awaitClose { registration.remove() }
     }
@@ -42,17 +43,21 @@ class BudgetRepository @Inject constructor(
         categoryLimits: Map<String, Double> = emptyMap()
     ): Result<Unit> = runCatching {
         budgetDocRef(uid, monthKey).set(
-            mapOf("month" to monthKey, "limit" to limit, "categoryLimits" to categoryLimits),
+            mapOf("limit" to limit, "categoryLimits" to categoryLimits),
             SetOptions.merge()
         ).await()
     }
 
+    suspend fun getBudgetOnce(uid: String, monthKey: String): Budget? {
+        val snapshot = budgetDocRef(uid, monthKey).get().await()
+        if (!snapshot.exists()) return null
+        return snapshot.toBudget()
+    }
+
     suspend fun getBudgetHistory(uid: String, limit: Int = 12): List<Budget> {
-        val snapshot = budgetsRef(uid)
-            .orderBy("month", Query.Direction.DESCENDING)
-            .limit(limit.toLong())
-            .get()
-            .await()
-        return snapshot.toObjects(Budget::class.java)
+        val snapshot = budgetsRef(uid).get().await()
+        return snapshot.toBudgets()
+            .sortedByDescending { it.month }
+            .take(limit)
     }
 }

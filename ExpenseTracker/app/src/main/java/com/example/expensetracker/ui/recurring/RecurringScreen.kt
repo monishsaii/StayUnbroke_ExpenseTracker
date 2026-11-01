@@ -93,7 +93,7 @@ fun RecurringScreen(
                             Column {
                                 Text(text = template.category, style = MaterialTheme.typography.bodyLarge)
                                 Text(
-                                    text = "₹%.2f · %s".format(template.amount, describeFrequency(template)),
+                                    text = "${com.example.expensetracker.ui.theme.formatMoney(template.amount)} · ${describeFrequency(template)}",
                                     style = MaterialTheme.typography.labelMedium
                                 )
                                 if (template.note.isNotBlank()) {
@@ -121,7 +121,7 @@ fun RecurringScreen(
                         OutlinedTextField(
                             value = uiState.form.amountText,
                             onValueChange = viewModel::onAmountChange,
-                            label = { Text("Amount (₹)") },
+                            label = { Text("Amount (${com.example.expensetracker.ui.theme.currencySymbol()})") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
